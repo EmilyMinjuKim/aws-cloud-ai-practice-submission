@@ -1,21 +1,17 @@
 # AWS 자원 정리 체크리스트
 
-> 공개 제출본에서는 AWS 계정 번호, IAM 사용자 식별값과 공인 IP를 가렸다.
-
 실습일 2026-12-24~25 · 서울 리전 `ap-northeast-2`
 
 ## 1. 만든 자원과 삭제 결과
 
-시간은 한국 시간(KST)으로 표시했다.
-
-| 자원 | ID 또는 이름 | 생성 시각(12월 25일) | 비용 발생 시점 | 정리 결과 |
+| 자원 | ID 또는 이름 | 생성 시각(12월 25일) | 비용 발생 시점 | 정리 후 확인 |
 | --- | --- | --- | --- | --- |
-| EC2 | `i-0cf9088137eedf839` | 11:34:37 | 서버 실행 시 | 종료됨 |
-| 키페어 | `key-08bf2dac59bdd9ca7` (`practice-key`) | 11:32:56 | 무료 | 삭제 |
-| 최초 키페어 | `key-061284f91bf73e0ed` (`practice-key`) | 11:28:32 | 무료 | 교체 후 삭제 |
-| EBS | `vol-00d091b7d323c2e34` | 11:34:38 | 디스크 생성부터 삭제까지 | 자동 삭제 |
-| 보안 그룹 | `sg-059866fcb9d687412` | 11:34:33 | 무료 | 삭제 |
-| 공인 IPv4 | `EC2_PUBLIC_IP` | 해당 없음 | IP 할당 시 | 해제 |
+| EC2 | `i-0cf9088137eedf839` | 11:34:37 | 서버 실행 중 | `terminated`(종료됨) |
+| 키페어 | `key-08bf2dac59bdd9ca7` (`practice-key`) | 11:32:56 | 별도 요금 없음 | 키페어 0개 |
+| 최초 키페어 | `key-061284f91bf73e0ed` (`practice-key`) | 11:28:32 | 별도 요금 없음 | 새 키로 교체, 삭제 확인 |
+| EBS | `vol-00d091b7d323c2e34` | 11:34:38 | 디스크 생성부터 삭제까지 | 볼륨 0개(자동 삭제) |
+| 보안 그룹 | `sg-059866fcb9d687412` | 11:34:33 | 별도 요금 없음 | 기본 그룹 `default`만 남음 |
+| 공인 IPv4 | `EC2_PUBLIC_IP` | 해당 없음 | IP 할당 후 사용 중 | `None`(IP 없음) |
 
 ## 2. 비용 확인
 
@@ -26,13 +22,16 @@
 | EBS gp3 8GiB | 약 $0.001/시간 |
 | **1시간 예상 합계** | **$0.019** |
 
-서버를 만든 뒤 종료하기까지 약 17분이 걸렸다. 크레딧 적용 전 예상 비용은 약 $0.0055이며, 실습 전 확인한 무료 크레딧은 $100이었다. 예상 직접 결제액은 $0이다. 실제 청구액은 확인하지 않았다.
+- 실습 시간은 약 17분.
+- 크레딧 적용 전 예상 비용은 약 $0.0055.
+- 무료 크레딧 $100을 확인했으므로 예상 결제액은 $0. 실제 청구액은 확인하지 않았다.
 
-요금 기준 확인일 2026-12-25. [EC2](https://aws.amazon.com/ec2/pricing/on-demand/) · [EBS](https://aws.amazon.com/ebs/pricing/) · [서울 리전 참고 요율](https://aws.amazon.com/ko/blogs/tech/welcom-to-the-kiro-crew/) · [IPv4](https://aws.amazon.com/vpc/pricing/) · [보안 그룹](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security-groups.html) · [무료 플랜](https://aws.amazon.com/free/free-tier-faqs/)
 
 ## 3. 정리 후 다시 확인
 
-2026-12-25 11:54 KST 확인.
+실습 자원을 삭제한 후 CloudShell에서 명령어로 자원 목록을 다시 조회.
+
+확인 시각 2026-12-25 11:54 KST.
 
 - [x] EC2 상태 `terminated`(종료됨), 공인 IP 없음
 - [x] EBS 볼륨 0개
@@ -41,9 +40,9 @@
 - [x] EC2에 연결된 네트워크 인터페이스와 Elastic IP 각각 0개
 
 <details>
-<summary>자원 생성 시각 및 삭제 확인 명령·출력</summary>
+<summary>CloudShell에서 실행한 실제 명령어와 출력</summary>
 
-**EBS 생성 시각 확인**
+**삭제 전 EBS 생성 시각 확인**
 
 ```text
 ~ $ aws ec2 describe-volumes --volume-ids vol-00d091b7d323c2e34 --region ap-northeast-2 --query "Volumes[0].[VolumeId,CreateTime,Size,VolumeType,State]" --output text
@@ -72,7 +71,9 @@ i-0cf9088137eedf839    terminated    None
 }
 ```
 
-**EBS 개수, 키페어 개수, 보안 그룹 목록**
+**삭제 후 재조회**
+
+출력 순서대로 EBS 볼륨 0개, 키페어 0개, 기본 보안 그룹만 남음.
 
 ```text
 ~ $ aws ec2 describe-volumes --region ap-northeast-2 --query "length(Volumes)" --output json && aws ec2 describe-key-pairs --region ap-northeast-2 --query "length(KeyPairs)" --output json && aws ec2 describe-security-groups --region ap-northeast-2 --query "SecurityGroups[].[GroupId,GroupName]" --output text
@@ -102,7 +103,7 @@ practice-key.pem.pub: absent
 
 ## 4. CloudTrail 작업 기록
 
-CloudTrail에서 같은 인스턴스를 만든 사람과 종료한 사람이 모두 실습용 계정인지 확인했다.
+CloudTrail은 AWS 작업 기록을 확인하는 서비스. 같은 인스턴스의 생성과 종료 이벤트가 모두 실습용 계정 `practice-user`에 기록된 것을 확인.
 
 | 작업 | 시간 (KST) | 사용자 | 인스턴스 ID |
 | --- | --- | --- | --- |
@@ -130,4 +131,4 @@ CloudTrail에서 같은 인스턴스를 만든 사람과 종료한 사람이 모
 
 </details>
 
-실습용 IAM 계정은 동료 평가에서 사용할 수 있도록 유지했다. 비용이 발생할 수 있는 실습용 서버 자원은 정리했다.
+실습용 IAM 계정은 유지 중. 비용이 발생할 수 있는 실습용 서버 자원은 정리 완료.
